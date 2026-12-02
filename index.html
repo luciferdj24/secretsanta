@@ -803,116 +803,36 @@ const ROUND2_WORDS = [
   { word: "GHAJINI", clue: "Short-term memory loss" }
 ];
 
-// 8. ROUND 3: Emoji Song Guess (12 Bollywood classics; 5 picked randomly per attempt, pass with 3/5)
+// 8. ROUND 3: Emoji Song Guess (only the 4 songs from the provided images; pass with 3/4)
 const ROUND3_SONGS = [
   {
     emojis: "😄😄✂️🚗",
     correct: "Hanste hanste kat jaye raste",
     options: [
       "Hanste hanste kat jaye raste",
-      "Kaate nahi katte ye din ye raat",
-      "Chala jata hoon kisi ki dhun mein",
-      "Zindagi ek safar hai suhana"
-    ]
-  },
-  {
-    emojis: "✂️❌✂️☀️🌙",
-    correct: "Kaate nahi katte ye din ye raat",
-    options: [
-      "Kaate nahi katte ye din ye raat",
-      "Suraj hua madhyam chand jalne laga",
-      "Din dhal jaye raat na jaye",
-      "Raat kali ek khwab mein aayi"
-    ]
-  },
-  {
-    emojis: "☀️🌅🌙🔥",
-    correct: "Suraj hua madhyam chand jalne laga",
-    options: [
-      "Suraj hua madhyam chand jalne laga",
-      "Chand sifarish jo karta hamari",
-      "Kaate nahi katte ye din ye raat",
-      "Sooraj dooba hai yaaron"
-    ]
-  },
-  {
-    emojis: "👆🏢🛗👉🚫",
-    correct: "Uchi hai building lift teri band hai",
-    options: [
-      "Uchi hai building lift teri band hai",
-      "Tan tana tan tan tan tara",
-      "Aunty ji aunty ji get up and dance",
-      "Main toh raste se ja raha tha"
-    ]
-  },
-  {
-    emojis: "👑👸❤️1️⃣👀1️⃣💘",
-    correct: "Raja ko rani se pyar ho gaya",
-    options: [
-      "Raja ko rani se pyar ho gaya",
-      "Pehla nasha pehla khumar",
-      "Ek do teen char paanch",
-      "Humko humise chura lo"
+      "Chal, chal, chal mere haathi",
+      "Mera juta hai japani ye pataloon english",
+      "Tuta tuta ek parinda"
     ]
   },
   {
     emojis: "🚶‍♂️🚶‍♂️🚶‍♂️🐘",
-    correct: "Chal chal chal mere haathi",
+    correct: "Chal, chal, chal mere haathi",
     options: [
-      "Chal chal chal mere haathi",
-      "Chalti hai kya nau se barah",
-      "Chaiyya chaiyya",
-      "Jumma chumma de de"
+      "Chal, chal, chal mere haathi",
+      "Hanste hanste kat jaye raste",
+      "Mera juta hai japani ye pataloon english",
+      "Tuta tuta ek parinda"
     ]
   },
   {
-    emojis: "👵👵🆙💃🎵",
-    correct: "Aunty ji aunty ji get up and dance",
-    options: [
-      "Aunty ji aunty ji get up and dance",
-      "Disco deewane aaha",
-      "Uchi hai building lift teri band hai",
-      "Kala chashma jachda hai"
-    ]
-  },
-  {
-    emojis: "👞🇯🇵👖🇬🇧",
+    emojis: "👞🔴👖🇬🇧",
     correct: "Mera juta hai japani ye pataloon english",
     options: [
       "Mera juta hai japani ye pataloon english",
-      "Pyar hua ikrar hua",
-      "Awara hoon ya gardish mein hoon",
-      "Ek chatur naar karke singaar"
-    ]
-  },
-  {
-    emojis: "🔫🙇‍♂️🙇‍♂️📢",
-    correct: "Goli maar bheje me",
-    options: [
-      "Goli maar bheje me",
-      "Kallu mama",
-      "Apun bola tu meri laila",
-      "Aati kya khandala"
-    ]
-  },
-  {
-    emojis: "🍻👀💯⭕🍻👀",
-    correct: "Bar bar dekho hajar bar dekho",
-    options: [
-      "Bar bar dekho hajar bar dekho",
-      "Chaar botal vodka",
-      "Dum maro dum mit jaye gham",
-      "Aaj blue hai paani paani"
-    ]
-  },
-  {
-    emojis: "🙌9️⃣9️⃣⭕⭕",
-    correct: "Mere haatho me 9 9 chudiya hai",
-    options: [
-      "Mere haatho me 9 9 chudiya hai",
-      "Chudi jo khanki haathon mein",
-      "Bole chudiyan bole kangana",
-      "Mehndi laga ke rakhna"
+      "Hanste hanste kat jaye raste",
+      "Chal, chal, chal mere haathi",
+      "Tuta tuta ek parinda"
     ]
   },
   {
@@ -920,9 +840,9 @@ const ROUND3_SONGS = [
     correct: "Tuta tuta ek parinda",
     options: [
       "Tuta tuta ek parinda",
-      "Kabootar ja ja ja",
-      "Panchi nadiya pawan ke jhonke",
-      "Tadap tadap ke is dil se"
+      "Hanste hanste kat jaye raste",
+      "Chal, chal, chal mere haathi",
+      "Mera juta hai japani ye pataloon english"
     ]
   }
 ];
@@ -1560,7 +1480,9 @@ function runRound2() {
    ROUND 3: EMOJI SONG GUESS
    ------------------------- */
 function runRound3() {
-  const songs = shuffle(ROUND3_SONGS).slice(0, 5);
+  const songs = shuffle(ROUND3_SONGS);
+  const totalQuestions = songs.length;
+  const passThreshold = 3;
   let idx = 0;
   let score = 0;
   let locked = false;
@@ -1569,14 +1491,14 @@ function runRound3() {
     locked = false;
     const item = songs[idx];
     const shuffledOptions = shuffle(item.options);
-    const pct = (idx / 5) * 100;
+    const pct = (idx / totalQuestions) * 100;
 
     app.innerHTML = `
       <div class="container">
         <div class="round-header">
           <div class="round-top-row">
             <span class="pill">Round 3/5</span>
-            <span class="pill">Emoji Song 🎵 (${idx + 1}/5)</span>
+            <span class="pill">Emoji Song 🎵 (${idx + 1}/${totalQuestions})</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" style="width: ${pct}%"></div>
@@ -1615,14 +1537,14 @@ function runRound3() {
 
         showMemePopup(isCorrect, () => {
           idx++;
-          if (idx < 5) {
+          if (idx < totalQuestions) {
             renderSong();
           } else {
             renderRoundResult({
               roundNum: 3,
-              passed: score >= 3,
-              scoreText: `${score}/5`,
-              targetText: "3/5"
+              passed: score >= passThreshold,
+              scoreText: `${score}/${totalQuestions}`,
+              targetText: `${passThreshold}/${totalQuestions}`
             });
           }
         });
