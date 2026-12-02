@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Secret Santa Surprise 🎅✨</title>
+<style>
+  :root {
+    --bg-top: #0b1d3a;
+    --bg-mid: #1a2444;
+    --bg-bot: #7a0f24;
+    --gold: #ffd95a;
+    --gold-deep: #e09f1f;
+    --red: #e63946;
+    --red-shadow: #9b1d26;
+    --green: #2ecc71;
+    --green-shadow: #1e8449;
+    --wrong: #b81d2a;
+    --glass: rgba(255, 255, 255, 0.13);
+    --glass-border: rgba(255, 255, 255, 0.3);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: "Trebuchet MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bot) 100%);
+  }
+
+  /* Warm festive bokeh glow overlay */
+  .bokeh-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(255, 217, 90, 0.14) 0%, transparent 32%),
+      radial-gradient(circle at 82% 28%, rgba(230, 57, 70, 0.18) 0%, transparent 36%),
+      radial-gradient(circle at 25% 78%, rgba(46, 204, 113, 0.1) 0%, transparent 34%),
+      radial-gradient(circle at 78% 82%, rgba(255, 217, 90, 0.13) 0%, transparent 34%);
+  }
+
+  /* Full-screen falling snow & confetti canvas */
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Twinkling fairy lights across the top */
+  .fairy-lights {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding: 0 6px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .fairy-lights::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .bulb {
+    width: 9px;
+    height: 13px;
+    border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+    margin-top: 3px;
+    animation: twinkle 1.6s ease-in-out infinite alternate;
+  }
+
+  .bulb:nth-child(4n+1) { background: #ffd95a; box-shadow: 0 0 10px #ffd95a; animation-delay: 0s; }
+  .bulb:nth-child(4n+2) { background: #ff5964; box-shadow: 0 0 10px #ff5964; animation-delay: 0.4s; }
+  .bulb:nth-child(4n+3) { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; animation-delay: 0.8s; }
+  .bulb:nth-child(4n+4) { background: #56cfe1; box-shadow: 0 0 10px #56cfe1; animation-delay: 1.2s; }
+
+  @keyframes twinkle {
+    0%   { opacity: 0.45; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1.12); }
+  }
+
+  /* Flying reindeer sleigh banner at top */
+  .sleigh-track {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+    height: 32px;
+  }
+
+  .sleigh-runner {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 1.3rem;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+    animation: flySleigh 14s linear infinite;
+  }
+
+  @keyframes flySleigh {
+    0%   { transform: translateX(105vw) translateY(0px); }
+    25%  { transform: translateX(65vw) translateY(-5px); }
+    50%  { transform: translateX(25vw) translateY(2px); }
+    75%  { transform: translateX(-15vw) translateY(-4px); }
+    100% { transform: translateX(-60vw) translateY(0px); }
+  }
+
+  /* Fixed top-right music button */
+  #music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: linear-gradient(145deg, rgba(22, 46, 88, 0.92), rgba(11, 29, 58, 0.95));
+    color: #ffffff;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 50;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s ease;
+  }
+
+  #music-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* Bottom snowy ground strip with hopping emojis */
+  .snow-ground {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(50px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #d8e7fa 100%);
+    border-top: 3px solid #ffffff;
+    border-radius: 50% 50% 0 0 / 12px 12px 0 0;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding-left: 8px;
+    padding-right: 8px;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .ground-emoji {
+    font-size: 1.45rem;
+    display: inline-block;
+    animation: hop 1.6s ease-in-out infinite;
+    margin-top: -12px;
+  }
+
+  .ground-emoji:nth-child(2n) { animation-delay: 0.22s; }
+  .ground-emoji:nth-child(3n) { animation-delay: 0.44s; }
+  .ground-emoji:nth-child(4n) { animation-delay: 0.66s; }
+
+  @keyframes hop {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  /* Main scrollable safe-area stage */
+  #app {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: calc(env(safe-area-inset-top, 0px) + 64px)
+             calc(env(safe-area-inset-right, 0px) + 14px)
+             calc(env(safe-area-inset-bottom, 0px) + 74px)
+             calc(env(safe-area-inset-left, 0px) + 14px);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: auto 0;
+  }
+
+  /* Typography */
+  h1, h2, h3 {
+    margin: 0;
+    color: var(--gold);
+    text-align: center;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.6);
+    line-height: 1.22;
+  }
+
+  h1 { font-size: 1.85rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.15rem; }
+
+  p {
+    margin: 0;
+    line-height: 1.42;
+    text-align: center;
+  }
+
+  /* Frosted Glass Card with Gold Specular Highlight */
+  .card {
+    width: 100%;
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.08) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-top: 1.5px solid rgba(255, 217, 90, 0.55);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Round progress bar & pill */
+  .round-header {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .round-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill {
+    background: rgba(255, 217, 90, 0.2);
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 5px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 11px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  /* Candy-cane striped progress fill */
+  .progress-fill {
+    height: 100%;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--gold),
+      var(--gold) 10px,
+      #ff9f1c 10px,
+      #ff9f1c 20px
+    );
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* Glossy 3D pressed buttons */
+  .btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 18px;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f24b59 0%, var(--red) 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--red-shadow), 0 8px 18px rgba(0, 0, 0, 0.38);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--red-shadow), 0 3px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.95;
+  }
+
+  .btn-option {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.12) 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    font-weight: 700;
+    font-size: 0.98rem;
+  }
+
+  .btn-option:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .btn-correct {
+    background: linear-gradient(180deg, #43e084 0%, var(--green) 100%) !important;
+    border-color: #b7f9d1 !important;
+    color: #072913 !important;
+    box-shadow: 0 4px 0 var(--green-shadow) !important;
+  }
+
+  .btn-wrong {
+    background: linear-gradient(180deg, #d12534 0%, var(--wrong) 100%) !important;
+    border-color: #ff9aa2 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 0 #660d14 !important;
+  }
+
+  .options-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* Welcome Screen Hero */
+  .welcome-hero {
+    font-size: 2.9rem;
+    display: inline-block;
+    animation: heroBob 2.2s ease-in-out infinite;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+  }
+
+  @keyframes heroBob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50%      { transform: translateY(-9px) rotate(2deg); }
+  }
+
+  .wish-box {
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #fff8dc;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Round 2 Scribble Word */
+  .scribble-word {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", cursive, sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 5px;
+    transform: rotate(-3deg);
+    text-shadow: 2px 3px 0 #7a0f24, 0 0 12px rgba(255, 217, 90, 0.45);
+    padding: 8px 14px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 2px dashed rgba(255, 217, 90, 0.65);
+    border-radius: 14px;
+    animation: wobbleText 2.5s ease-in-out infinite;
+  }
+
+  @keyframes wobbleText {
+    0%, 100% { transform: rotate(-3deg) scale(1); }
+    50%      { transform: rotate(2.5deg) scale(1.03); }
+  }
+
+  .scribble-input {
+    width: 100%;
+    min-height: 50px;
+    border-radius: 14px;
+    border: 2px solid var(--gold);
+    background: rgba(11, 29, 58, 0.88);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 6px;
+    outline: none;
+    padding: 8px 12px;
+  }
+
+  .scribble-input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+    letter-spacing: 2px;
+    font-size: 0.95rem;
+  }
+
+  .reveal-banner {
+    font-size: 1.1rem;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 12px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .reveal-ok {
+    background: rgba(46, 204, 113, 0.25);
+    border: 1.5px solid var(--green);
+    color: #9ff7c2;
+  }
+
+  .reveal-bad {
+    background: rgba(184, 29, 42, 0.35);
+    border: 1.5px solid #ff7b86;
+    color: #ffd1d5;
+  }
+
+  /* Round 3 & 4 Big Emoji Stage */
+  .emoji-stage {
+    font-size: 2.35rem;
+    letter-spacing: 4px;
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.26);
+    border: 1px solid rgba(255, 217, 90, 0.35);
+    border-radius: 16px;
+    text-align: center;
+    line-height: 1.35;
+    width: 100%;
+    word-break: break-word;
+  }
+
+  /* Round 5 Arcade Canvas */
+  .arcade-hud {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.96rem;
+    background: rgba(11, 29, 58, 0.78);
+    padding: 7px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  #game-canvas {
+    width: min(340px, calc(100vw - 36px), calc((100dvh - 255px) * 360 / 460));
+    height: auto;
+    aspect-ratio: 360 / 460;
+    background: linear-gradient(180deg, #0b2248 0%, #242f5c 56%, #68132b 100%);
+    border: 2.5px solid var(--gold);
+    border-radius: 16px;
+    touch-action: none;
+    display: block;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), 0 0 16px rgba(255, 217, 90, 0.22);
+  }
+
+  #game-canvas {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    aspect-ratio: 360 / 460;
+    background: linear-gradient(180deg, #071329 0%, #1d274d 60%, #4d1024 100%);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    touch-action: none;
+    display: block;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+  }
+
+  /* Meme Pop-up Card */
+  #meme-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  #meme-overlay.active {
+    display: flex;
+  }
+
+  .meme-card {
+    max-width: 320px;
+    width: 90%;
+    background: rgba(12, 18, 34, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 3px solid var(--gold);
+    border-radius: 22px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 217, 90, 0.38);
+    animation: memeZoomWobble 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  }
+
+  @keyframes memeZoomWobble {
+    0%   { transform: scale(0.35) rotate(-8deg); opacity: 0; }
+    55%  { transform: scale(1.08) rotate(4deg); opacity: 1; }
+    80%  { transform: scale(0.97) rotate(-2deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .meme-emoji {
+    font-size: 3.4rem;
+    display: inline-block;
+    animation: shakeEmoji 0.35s ease-in-out infinite alternate;
+    margin-bottom: 8px;
+  }
+
+  @keyframes shakeEmoji {
+    0%   { transform: rotate(-10deg) scale(1); }
+    100% { transform: rotate(10deg) scale(1.1); }
+  }
+
+  .meme-gif, .result-gif {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 2px solid var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .meme-text {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Final Hint Metallic Gold Pills & Extra Clues */
+  .letters-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin: 4px 0;
+  }
+
+  .letter-pill {
+    min-width: 60px;
+    height: 64px;
+    padding: 0 16px;
+    border-radius: 16px;
+    border: 2px solid #fff3b0;
+    background: linear-gradient(145deg, #fff099 0%, #ffd95a 45%, #e59f16 100%);
+    color: #3b0913;
+    font-size: 2.1rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 0 #9e6d06, 0 8px 18px rgba(0, 0, 0, 0.45);
+    animation: heroBob 2s ease-in-out infinite;
+  }
+
+  .letter-pill:nth-child(even) {
+    animation-delay: 0.4s;
+  }
+
+  .clue-box {
+    width: 100%;
+    background: rgba(11, 29, 58, 0.55);
+    border: 1.5px solid rgba(255, 217, 90, 0.48);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .clue-badge {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.9;
+  }
+
+  .clue-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+  }
+
+  /* Small phone screens (< 480px) */
+  @media (max-width: 480px) {
+    h1 { font-size: 1.52rem; }
+    h2 { font-size: 1.25rem; }
+    h3 { font-size: 1.05rem; }
+    .card { padding: 13px; gap: 10px; }
+    .welcome-hero { font-size: 2.35rem; }
+    .scribble-word { font-size: 1.6rem; letter-spacing: 4px; }
+    .emoji-stage { font-size: 1.9rem; letter-spacing: 2px; padding: 10px 8px; }
+    .btn { font-size: 0.96rem; padding: 10px 14px; }
+    .arcade-hud { max-width: 290px; font-size: 0.9rem; }
+    #game-canvas {
+      width: min(290px, calc(100vw - 32px), calc((100dvh - 245px) * 360 / 460));
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Ambient Bokeh Lighting -->
+  <div class="bokeh-layer" aria-hidden="true"></div>
+
+  <!-- Background Snow & Confetti Canvas -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Twinkling Fairy Lights -->
+  <div class="fairy-lights" aria-hidden="true">
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+  </div>
+
+  <!-- Top Flying Sleigh Decoration -->
+  <div class="sleigh-track" aria-hidden="true">
+    <div class="sleigh-runner">🦌🦌🦌🛷🎅🎁</div>
+  </div>
+
+  <!-- Fixed Music Button -->
+  <button id="music-btn" aria-label="Toggle Jingle Bells Music" title="Toggle Music">🔇</button>
+
+  <!-- Main Game Container -->
+  <main id="app"></main>
+
+  <!-- Meme Pop-up Card -->
+  <div id="meme-overlay" aria-live="polite">
+    <div class="meme-card" id="meme-card-content"></div>
+  </div>
+
+  <!-- Bottom Hopping Christmas Strip -->
+  <div class="snow-ground" aria-hidden="true">
+    <span class="ground-emoji">🎄</span>
+    <span class="ground-emoji">⛄</span>
+    <span class="ground-emoji">🎁</span>
+    <span class="ground-emoji">🦌</span>
+    <span class="ground-emoji">🎅</span>
+    <span class="ground-emoji">🎁</span>
+    <span class="ground-emoji">⛄</span>
+    <span class="ground-emoji">🎄</span>
+  </div>
+
+<script>
+/* =========================================================================
+   EDIT ME SECTION: CUSTOMIZE HINT LETTERS, CLUES, GIFS, WISHES & QUESTIONS
+   ========================================================================= */
+
+// 1. Secret Santa Hint Letters & Clues shown on the final screen:
+const SANTA_HINT_LETTERS = ["A", "A"];
+const SANTA_SECOND_HINT = "265 - 257";
+const SANTA_THIRD_HINT = "nautakni hai shant hai naya hai";
+
+// 2. GIF Support: Paste GIF URLs or base64 data-URIs inside these arrays!
+//    If populated, a random GIF from win/fail is shown in pop-ups and results.
+const GIFS = {
+  win: [],
+  fail: []
+};
+
+// 3. Rotating Wishes on the Welcome Screen (every 3 seconds):
+const WELCOME_WISHES = [
+  "Merry Christmas! May your day be full of cake, not drama.",
+  "Happy New Year! New year, same you, but with fewer excuses.",
+  "Wishing you laughs, gifts and zero Monday blues!",
+  "Ho Ho Ho! Santa saw your wishlist and laughed. Then cried."
+];
+
+// 4. Funny Win & Fail Result Messages:
+const WIN_MESSAGES = [
+  "Nice! Santa is clapping with mittens 👏",
+  "Boom! You are on the nice list 🌟",
+  "Mast! Santa is impressed 😎"
+];
+
+const FAIL_MESSAGES = [
+  "Santa is disappointed! Even the reindeer scored higher! 🦌",
+  "Oops! Did you even watch a movie this year? 🎬",
+  "Naughty list, here you come! Try again 📜",
+  "Rudolph's nose is red from laughing at you 🔴"
+];
+
+// 5. Pop-up Meme Cards after every answer (Rounds 1 to 4):
+const MEME_WIN = [
+  { text: "Wah wah wah!", emoji: "🤩" },
+  { text: "Mast re, mast!", emoji: "🕺" },
+  { text: "Picture abhi baaki hai!", emoji: "🎬" },
+  { text: "Mogambo khush hua!", emoji: "😈" },
+  { text: "Bole toh... jhakaas!", emoji: "🤙" }
+];
+
+const MEME_FAIL = [
+  { text: "NAHI NAHI NAHI!", emoji: "😱" },
+  { text: "Mere paas maa hai... score nahi!", emoji: "😭" },
+  { text: "Tension lene ka nahi, answer dene ka!", emoji: "🤦" },
+  { text: "Kitne aadmi the? Itne kam marks?!", emoji: "🤠" },
+  { text: "Arre o Sambha, kitna score aaya?", emoji: "💀" }
+];
+
+// 6. ROUND 1: Bollywood Quiz (5 picked randomly out of 6; pass with 4/5)
+const ROUND1_QUESTIONS = [
+  {
+    q: 'Who played "Raancho" in 3 Idiots?',
+    correct: "Aamir Khan",
+    options: ["Aamir Khan", "Shah Rukh Khan", "Salman Khan", "R. Madhavan"]
+  },
+  {
+    q: 'Which film has the song "Chaiyya Chaiyya"?',
+    correct: "Dil Se",
+    options: ["Dil Se", "Veer-Zaara", "Kal Ho Naa Ho", "Devdas"]
+  },
+  {
+    q: 'Who directed "Dangal"?',
+    correct: "Nitesh Tiwari",
+    options: ["Nitesh Tiwari", "Karan Johar", "Rohit Shetty", "Raju Hirani"]
+  },
+  {
+    q: '"Gabbar Singh" is the villain of which film?',
+    correct: "Sholay",
+    options: ["Sholay", "Don", "Deewaar", "Karan Arjun"]
+  },
+  {
+    q: 'Who starred in "Kabir Singh"?',
+    correct: "Shahid Kapoor",
+    options: ["Shahid Kapoor", "Ranbir Kapoor", "Varun Dhawan", "Ranveer Singh"]
+  },
+  {
+    q: 'In "Zindagi Na Milegi Dobara", which country do the friends visit?',
+    correct: "Spain",
+    options: ["Spain", "Italy", "France", "Greece"]
+  }
+];
+
+// 7. ROUND 2: Scribble the Word (4 picked randomly out of 5; pass with 3/4)
+const ROUND2_WORDS = [
+  { word: "SHOLAY", clue: "Jai-Veeru and Gabbar" },
+  { word: "DANGAL", clue: "Wrestling sisters" },
+  { word: "LAGAAN", clue: "Cricket vs the British" },
+  { word: "DEVDAS", clue: "Paro and the drink" },
+  { word: "GHAJINI", clue: "Short-term memory loss" }
+];
+
+// 8. ROUND 3: Emoji Song Guess (12 Bollywood classics; 5 picked randomly per attempt, pass with 3/5)
+const ROUND3_SONGS = [
+  {
+    emojis: "😄😄✂️🚗",
+    correct: "Hanste hanste kat jaye raste",
+    options: [
+      "Hanste hanste kat jaye raste",
+      "Kaate nahi katte ye din ye raat",
+      "Chala jata hoon kisi ki dhun mein",
+      "Zindagi ek safar hai suhana"
+    ]
+  },
+  {
+    emojis: "✂️❌✂️☀️🌙",
+    correct: "Kaate nahi katte ye din ye raat",
+    options: [
+      "Kaate nahi katte ye din ye raat",
+      "Suraj hua madhyam chand jalne laga",
+      "Din dhal jaye raat na jaye",
+      "Raat kali ek khwab mein aayi"
+    ]
+  },
+  {
+    emojis: "☀️🌅🌙🔥",
+    correct: "Suraj hua madhyam chand jalne laga",
+    options: [
+      "Suraj hua madhyam chand jalne laga",
+      "Chand sifarish jo karta hamari",
+      "Kaate nahi katte ye din ye raat",
+      "Sooraj dooba hai yaaron"
+    ]
+  },
+  {
+    emojis: "👆🏢🛗👉🚫",
+    correct: "Uchi hai building lift teri band hai",
+    options: [
+      "Uchi hai building lift teri band hai",
+      "Tan tana tan tan tan tara",
+      "Aunty ji aunty ji get up and dance",
+      "Main toh raste se ja raha tha"
+    ]
+  },
+  {
+    emojis: "👑👸❤️1️⃣👀1️⃣💘",
+    correct: "Raja ko rani se pyar ho gaya",
+    options: [
+      "Raja ko rani se pyar ho gaya",
+      "Pehla nasha pehla khumar",
+      "Ek do teen char paanch",
+      "Humko humise chura lo"
+    ]
+  },
+  {
+    emojis: "🚶‍♂️🚶‍♂️🚶‍♂️🐘",
+    correct: "Chal chal chal mere haathi",
+    options: [
+      "Chal chal chal mere haathi",
+      "Chalti hai kya nau se barah",
+      "Chaiyya chaiyya",
+      "Jumma chumma de de"
+    ]
+  },
+  {
+    emojis: "👵👵🆙💃🎵",
+    correct: "Aunty ji aunty ji get up and dance",
+    options: [
+      "Aunty ji aunty ji get up and dance",
+      "Disco deewane aaha",
+      "Uchi hai building lift teri band hai",
+      "Kala chashma jachda hai"
+    ]
+  },
+  {
+    emojis: "👞🇯🇵👖🇬🇧",
+    correct: "Mera juta hai japani ye pataloon english",
+    options: [
+      "Mera juta hai japani ye pataloon english",
+      "Pyar hua ikrar hua",
+      "Awara hoon ya gardish mein hoon",
+      "Ek chatur naar karke singaar"
+    ]
+  },
+  {
+    emojis: "🔫🙇‍♂️🙇‍♂️📢",
+    correct: "Goli maar bheje me",
+    options: [
+      "Goli maar bheje me",
+      "Kallu mama",
+      "Apun bola tu meri laila",
+      "Aati kya khandala"
+    ]
+  },
+  {
+    emojis: "🍻👀💯⭕🍻👀",
+    correct: "Bar bar dekho hajar bar dekho",
+    options: [
+      "Bar bar dekho hajar bar dekho",
+      "Chaar botal vodka",
+      "Dum maro dum mit jaye gham",
+      "Aaj blue hai paani paani"
+    ]
+  },
+  {
+    emojis: "🙌9️⃣9️⃣⭕⭕",
+    correct: "Mere haatho me 9 9 chudiya hai",
+    options: [
+      "Mere haatho me 9 9 chudiya hai",
+      "Chudi jo khanki haathon mein",
+      "Bole chudiyan bole kangana",
+      "Mehndi laga ke rakhna"
+    ]
+  },
+  {
+    emojis: "💔💔☝️🐤",
+    correct: "Tuta tuta ek parinda",
+    options: [
+      "Tuta tuta ek parinda",
+      "Kabootar ja ja ja",
+      "Panchi nadiya pawan ke jhonke",
+      "Tadap tadap ke is dil se"
+    ]
+  }
+];
+
+// 9. ROUND 4: Guess the Dialogue from the Meme (4 questions; pass with 3/4)
+const ROUND4_DIALOGUES = [
+  {
+    scene: "🕶️😂🤙",
+    prompt: "Tension lene ka nahi, ___",
+    correct: "dene ka",
+    options: ["dene ka", "sochne ka", "khaane ka", "jaane ka"]
+  },
+  {
+    scene: "😤💔👩‍👦",
+    prompt: "Mere paas ___ hai!",
+    correct: "Maa",
+    options: ["Maa", "Gaadi", "Paisa", "Bungalow"]
+  },
+  {
+    scene: "🔫🤠🏜️",
+    prompt: "Famous Gabbar dialogue?",
+    correct: "Kitne aadmi the?",
+    options: ["Kitne aadmi the?", "Kaun hai re tu?", "Arre o Sambha", "Basanti mat naach"]
+  },
+  {
+    scene: "🎞️✨😎",
+    prompt: "Picture abhi ___ hai mere dost",
+    correct: "baaki",
+    options: ["baaki", "khatam", "shuru", "hit"]
+  }
+];
+
+/* =========================================================================
+   END OF EDIT ME SECTION
+   ========================================================================= */
+
+/* -------------------------
+   UTILITY HELPERS
+   ------------------------- */
+function shuffle(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* -------------------------
+   WEB AUDIO API: MUSIC + SFX
+   ------------------------- */
+const AudioEngine = (() => {
+  let ctx = null;
+  let musicMaster = null;
+  let isPlaying = false;
+  let loopTimer = null;
+
+  const TEMPO = 0.23;
+  const N = {
+    E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
+    C4: 261.63, D4: 293.66, REST: 0
+  };
+  const JINGLE_BELLS = [
+    [N.E4,1],[N.E4,1],[N.E4,2],
+    [N.E4,1],[N.E4,1],[N.E4,2],
+    [N.E4,1],[N.G4,1],[N.C4,1.5],[N.D4,0.5],[N.E4,3],[N.REST,1],
+    [N.F4,1],[N.F4,1],[N.F4,1.5],[N.F4,0.5],
+    [N.F4,1],[N.E4,1],[N.E4,1],[N.E4,0.5],[N.E4,0.5],
+    [N.E4,1],[N.D4,1],[N.D4,1],[N.E4,1],[N.D4,2],[N.G4,2],
+    [N.E4,1],[N.E4,1],[N.E4,2],
+    [N.E4,1],[N.E4,1],[N.E4,2],
+    [N.E4,1],[N.G4,1],[N.C4,1.5],[N.D4,0.5],[N.E4,3],[N.REST,1],
+    [N.F4,1],[N.F4,1],[N.F4,1.5],[N.F4,0.5],
+    [N.F4,1],[N.E4,1],[N.E4,1],[N.E4,0.5],[N.E4,0.5],
+    [N.G4,1],[N.G4,1],[N.F4,1],[N.D4,1],[N.C4,3],[N.REST,1]
+  ];
+
+  function ensureContext() {
+    try {
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        ctx = new AudioCtx();
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+    } catch (e) {}
+  }
+
+  function updateButton() {
+    const btn = document.getElementById("music-btn");
+    if (btn) btn.textContent = isPlaying ? "🔊" : "🔇";
+  }
+
+  function scheduleSong() {
+    if (!isPlaying || !ctx || !musicMaster) return;
+    let time = ctx.currentTime + 0.03;
+    let totalDuration = 0;
+
+    for (const [freq, beats] of JINGLE_BELLS) {
+      const dur = beats * TEMPO;
+      if (freq > 0) {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.linearRampToValueAtTime(0.22, time + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.9);
+
+        osc.connect(env);
+        env.connect(musicMaster);
+
+        osc.start(time);
+        osc.stop(time + dur * 0.95);
+      }
+      time += dur;
+      totalDuration += dur;
+    }
+
+    loopTimer = setTimeout(() => {
+      if (isPlaying) scheduleSong();
+    }, totalDuration * 1000);
+  }
+
+  function startMusic() {
+    ensureContext();
+    if (!ctx || isPlaying) return;
+    isPlaying = true;
+    musicMaster = ctx.createGain();
+    musicMaster.gain.setValueAtTime(0.45, ctx.currentTime);
+    musicMaster.connect(ctx.destination);
+    updateButton();
+    scheduleSong();
+  }
+
+  function stopMusic() {
+    isPlaying = false;
+    if (loopTimer) {
+      clearTimeout(loopTimer);
+      loopTimer = null;
+    }
+    if (musicMaster) {
+      try {
+        musicMaster.disconnect();
+      } catch (e) {}
+      musicMaster = null;
+    }
+    updateButton();
+  }
+
+  function toggleMusic() {
+    if (isPlaying) stopMusic();
+    else startMusic();
+  }
+
+  function playHappySFX() {
+    ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.25, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  }
+
+  function playSadSFX() {
+    ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [311.13, 233.08];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      const t = now + idx * 0.18;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.28);
+    });
+  }
+
+  return { startMusic, stopMusic, toggleMusic, playHappySFX, playSadSFX };
+})();
+
+document.getElementById("music-btn").addEventListener("click", () => {
+  AudioEngine.toggleMusic();
+});
+
+/* -------------------------
+   FALLING SNOW & CONFETTI
+   ------------------------- */
+const SnowSystem = (() => {
+  const canvas = document.getElementById("snow-canvas");
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0;
+  let flakes = [];
+  let confettiMode = false;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+
+  function initFlakes(count = 75) {
+    flakes = [];
+    const colors = ["#ffffff", "#ffd95a", "#ff6b6b", "#4ecdc4", "#a8e6cf"];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 3.2 + 1.4,
+        speedY: Math.random() * 1.3 + 0.6,
+        drift: Math.random() * 0.8 - 0.4,
+        phase: Math.random() * Math.PI * 2,
+        color: colors[i % colors.length]
+      });
+    }
+  }
+
+  function setConfetti(active) {
+    confettiMode = active;
+    initFlakes(active ? 150 : 75);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.speedY * (confettiMode ? 1.55 : 1);
+      f.phase += 0.02;
+      f.x += Math.sin(f.phase) * 0.5 + f.drift;
+
+      if (f.y > h + 8) {
+        f.y = -8;
+        f.x = Math.random() * w;
+      }
+      if (f.x > w + 8) f.x = -8;
+      if (f.x < -8) f.x = w + 8;
+
+      ctx.beginPath();
+      if (confettiMode) {
+        ctx.fillStyle = f.color;
+        ctx.fillRect(f.x, f.y, f.r * 2.1, f.r * 1.3);
+      } else {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+  initFlakes(75);
+  loop();
+
+  return { setConfetti };
+})();
+
+/* -------------------------
+   MEME POP-UP CONTROLLER
+   ------------------------- */
+let memeTimeout = null;
+function showMemePopup(isCorrect, callback) {
+  const overlay = document.getElementById("meme-overlay");
+  const card = document.getElementById("meme-card-content");
+  const item = pickRandom(isCorrect ? MEME_WIN : MEME_FAIL);
+  const gifPool = isCorrect ? GIFS.win : GIFS.fail;
+
+  let mediaHTML = `<div class="meme-emoji">${item.emoji}</div>`;
+  if (Array.isArray(gifPool) && gifPool.length > 0) {
+    const gifUrl = pickRandom(gifPool);
+    mediaHTML = `<img class="meme-gif" src="${escapeHTML(gifUrl)}" alt="Reaction GIF" />`;
+  }
+
+  card.innerHTML = `
+    ${mediaHTML}
+    <div class="meme-text">${escapeHTML(item.text)}</div>
+  `;
+
+  overlay.classList.add("active");
+  if (memeTimeout) clearTimeout(memeTimeout);
+  memeTimeout = setTimeout(() => {
+    overlay.classList.remove("active");
+    if (callback) callback();
+  }, 1200);
+}
+
+/* -------------------------
+   GAME STATE & CLEANUP
+   ------------------------- */
+const app = document.getElementById("app");
+let activeCleanup = null;
+
+function setCleanup(fn) {
+  if (typeof activeCleanup === "function") {
+    activeCleanup();
+  }
+  activeCleanup = fn;
+}
+
+/* -------------------------
+   SCREEN: WELCOME
+   ------------------------- */
+function renderWelcome() {
+  setCleanup(null);
+  SnowSystem.setConfetti(false);
+
+  let wishIdx = 0;
+  app.innerHTML = `
+    <div class="container">
+      <div class="welcome-hero" aria-hidden="true">🎄🎅⛄</div>
+      <h1>Secret Santa is Watching You 👀✨</h1>
+
+      <div class="card">
+        <div class="wish-box" id="wish-display">${escapeHTML(WELCOME_WISHES[0])}</div>
+      </div>
+
+      <div class="card">
+        <p style="font-size: 0.98rem;">
+          Beat <strong>5 funny rounds</strong> to reveal a hint about your Secret Santa.
+          Fail a round? Santa makes you do it again. 🎅🎁
+        </p>
+      </div>
+
+      <button class="btn" id="start-btn">Start the Magic ✨</button>
+    </div>
+  `;
+
+  const wishEl = document.getElementById("wish-display");
+  const wishTimer = setInterval(() => {
+    wishIdx = (wishIdx + 1) % WELCOME_WISHES.length;
+    wishEl.style.opacity = "0";
+    setTimeout(() => {
+      if (wishEl) {
+        wishEl.textContent = WELCOME_WISHES[wishIdx];
+        wishEl.style.opacity = "1";
+      }
+    }, 220);
+  }, 3000);
+
+  setCleanup(() => clearInterval(wishTimer));
+
+  document.getElementById("start-btn").addEventListener("click", () => {
+    AudioEngine.startMusic();
+    startRound(1);
+  });
+}
+
+/* -------------------------
+   SCREEN: ROUND RESULT
+   ------------------------- */
+function renderRoundResult({ roundNum, passed, scoreText, targetText }) {
+  setCleanup(null);
+  if (passed) AudioEngine.playHappySFX();
+  else AudioEngine.playSadSFX();
+
+  const msg = pickRandom(passed ? WIN_MESSAGES : FAIL_MESSAGES);
+  const gifPool = passed ? GIFS.win : GIFS.fail;
+  let mediaHTML = `<div class="welcome-hero">${passed ? "🎉🎅🌟" : "🙈🦌💀"}</div>`;
+  if (Array.isArray(gifPool) && gifPool.length > 0) {
+    mediaHTML = `<img class="result-gif" src="${escapeHTML(pickRandom(gifPool))}" alt="Result GIF" />`;
+  }
+
+  app.innerHTML = `
+    <div class="container">
+      <div class="round-header">
+        <div class="round-top-row">
+          <span class="pill">Round ${roundNum}/5</span>
+          <span class="pill">${passed ? "PASSED ✅" : "FAILED ❌"}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: ${(roundNum / 5) * 100}%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        ${mediaHTML}
+        <h2>${passed ? "Round Cleared!" : "Santa Says Nope!"}</h2>
+        <p style="font-size: 1.08rem; font-weight: 700; color: #fff8dc;">${escapeHTML(msg)}</p>
+        <div class="pill" style="font-size: 0.95rem;">Score: ${escapeHTML(scoreText)} (Need ${escapeHTML(targetText)})</div>
+      </div>
+
+      <button class="btn" id="result-action-btn">
+        ${passed ? (roundNum < 5 ? "Next Round ➡️" : "Unlock Secret Hint 🎁") : "Try Again 🔄"}
+      </button>
+    </div>
+  `;
+
+  document.getElementById("result-action-btn").addEventListener("click", () => {
+    if (!passed) {
+      startRound(roundNum);
+    } else if (roundNum < 5) {
+      startRound(roundNum + 1);
+    } else {
+      renderFinalScreen();
+    }
+  });
+}
+
+function startRound(num) {
+  setCleanup(null);
+  if (num === 1) runRound1();
+  else if (num === 2) runRound2();
+  else if (num === 3) runRound3();
+  else if (num === 4) runRound4();
+  else if (num === 5) runRound5();
+}
+
+/* -------------------------
+   ROUND 1: BOLLYWOOD QUIZ
+   ------------------------- */
+function runRound1() {
+  const questions = shuffle(ROUND1_QUESTIONS).slice(0, 5);
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+
+  function renderQuestion() {
+    locked = false;
+    const item = questions[idx];
+    const shuffledOptions = shuffle(item.options);
+    const pct = (idx / 5) * 100;
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="round-header">
+          <div class="round-top-row">
+            <span class="pill">Round 1/5</span>
+            <span class="pill">Bollywood Quiz 🎬 (${idx + 1}/5)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>${escapeHTML(item.q)}</h3>
+          <div class="options-grid" id="r1-options"></div>
+        </div>
+      </div>
+    `;
+
+    const grid = document.getElementById("r1-options");
+    shuffledOptions.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-option";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        const isCorrect = opt === item.correct;
+        if (isCorrect) {
+          score++;
+          btn.classList.add("btn-correct");
+          AudioEngine.playHappySFX();
+        } else {
+          btn.classList.add("btn-wrong");
+          AudioEngine.playSadSFX();
+          Array.from(grid.children).forEach((b) => {
+            if (b.textContent === item.correct) b.classList.add("btn-correct");
+          });
+        }
+        Array.from(grid.children).forEach((b) => (b.disabled = true));
+
+        showMemePopup(isCorrect, () => {
+          idx++;
+          if (idx < 5) {
+            renderQuestion();
+          } else {
+            renderRoundResult({
+              roundNum: 1,
+              passed: score >= 4,
+              scoreText: `${score}/5`,
+              targetText: "4/5"
+            });
+          }
+        });
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  renderQuestion();
+}
+
+/* -------------------------
+   ROUND 2: SCRIBBLE THE WORD
+   ------------------------- */
+function makeMaskedWord(word) {
+  const letters = word.split("");
+  const indices = letters.map((_, i) => i);
+  const hideCount = Math.ceil(letters.length / 2);
+  const toHide = new Set(shuffle(indices).slice(0, hideCount));
+  return letters.map((ch, i) => (toHide.has(i) ? "_" : ch)).join(" ");
+}
+
+function runRound2() {
+  const items = shuffle(ROUND2_WORDS).slice(0, 4);
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+
+  function renderWord() {
+    locked = false;
+    const current = items[idx];
+    const masked = makeMaskedWord(current.word);
+    const pct = (idx / 4) * 100;
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="round-header">
+          <div class="round-top-row">
+            <span class="pill">Round 2/5</span>
+            <span class="pill">Scribble Word ✏️ (${idx + 1}/4)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p style="font-size: 0.9rem; opacity: 0.9;">Guess the Bollywood movie:</p>
+          <div class="scribble-word" id="scribble-display">${escapeHTML(masked)}</div>
+          <p style="color: #fff8dc; font-weight: 700;">💡 Clue: ${escapeHTML(current.clue)}</p>
+          <input
+            type="text"
+            id="scribble-input"
+            class="scribble-input"
+            maxlength="${current.word.length + 2}"
+            placeholder="TYPE MOVIE NAME"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+          <div id="scribble-feedback" style="width:100%;"></div>
+        </div>
+
+        <button class="btn" id="scribble-submit">Submit Answer ✅</button>
+      </div>
+    `;
+
+    const inputEl = document.getElementById("scribble-input");
+    const submitBtn = document.getElementById("scribble-submit");
+    const displayEl = document.getElementById("scribble-display");
+    const feedbackEl = document.getElementById("scribble-feedback");
+
+    setTimeout(() => inputEl.focus(), 60);
+
+    function handleSubmit() {
+      if (locked) return;
+      const guess = inputEl.value.trim().toUpperCase().replace(/\s+/g, "");
+      if (!guess) {
+        inputEl.focus();
+        return;
+      }
+      locked = true;
+      inputEl.disabled = true;
+      submitBtn.disabled = true;
+
+      const isCorrect = guess === current.word.toUpperCase();
+      displayEl.textContent = current.word.split("").join(" ");
+
+      if (isCorrect) {
+        score++;
+        displayEl.style.color = "#2ecc71";
+        displayEl.style.borderColor = "#2ecc71";
+        feedbackEl.innerHTML = `<div class="reveal-banner reveal-ok">Correct! 🎉</div>`;
+        AudioEngine.playHappySFX();
+      } else {
+        displayEl.style.color = "#ff7b86";
+        displayEl.style.borderColor = "#ff7b86";
+        feedbackEl.innerHTML = `<div class="reveal-banner reveal-bad">Wrong! It was ${escapeHTML(current.word)}</div>`;
+        AudioEngine.playSadSFX();
+      }
+
+      showMemePopup(isCorrect, () => {
+        idx++;
+        if (idx < 4) {
+          renderWord();
+        } else {
+          renderRoundResult({
+            roundNum: 2,
+            passed: score >= 3,
+            scoreText: `${score}/4`,
+            targetText: "3/4"
+          });
+        }
+      });
+    }
+
+    submitBtn.addEventListener("click", handleSubmit);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSubmit();
+      }
+    });
+  }
+
+  renderWord();
+}
+
+/* -------------------------
+   ROUND 3: EMOJI SONG GUESS
+   ------------------------- */
+function runRound3() {
+  const songs = shuffle(ROUND3_SONGS).slice(0, 5);
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+
+  function renderSong() {
+    locked = false;
+    const item = songs[idx];
+    const shuffledOptions = shuffle(item.options);
+    const pct = (idx / 5) * 100;
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="round-header">
+          <div class="round-top-row">
+            <span class="pill">Round 3/5</span>
+            <span class="pill">Emoji Song 🎵 (${idx + 1}/5)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p style="font-size: 0.92rem; opacity: 0.9;">Decode the Bollywood song from these emojis:</p>
+          <div class="emoji-stage">${item.emojis}</div>
+          <div class="options-grid" id="r3-options"></div>
+        </div>
+      </div>
+    `;
+
+    const grid = document.getElementById("r3-options");
+    shuffledOptions.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-option";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        const isCorrect = opt === item.correct;
+        if (isCorrect) {
+          score++;
+          btn.classList.add("btn-correct");
+          AudioEngine.playHappySFX();
+        } else {
+          btn.classList.add("btn-wrong");
+          AudioEngine.playSadSFX();
+          Array.from(grid.children).forEach((b) => {
+            if (b.textContent === item.correct) b.classList.add("btn-correct");
+          });
+        }
+        Array.from(grid.children).forEach((b) => (b.disabled = true));
+
+        showMemePopup(isCorrect, () => {
+          idx++;
+          if (idx < 5) {
+            renderSong();
+          } else {
+            renderRoundResult({
+              roundNum: 3,
+              passed: score >= 3,
+              scoreText: `${score}/5`,
+              targetText: "3/5"
+            });
+          }
+        });
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  renderSong();
+}
+
+/* -------------------------
+   ROUND 4: GUESS THE DIALOGUE
+   ------------------------- */
+function runRound4() {
+  const dialogues = shuffle(ROUND4_DIALOGUES);
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+
+  function renderDialogue() {
+    locked = false;
+    const item = dialogues[idx];
+    const shuffledOptions = shuffle(item.options);
+    const pct = (idx / 4) * 100;
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="round-header">
+          <div class="round-top-row">
+            <span class="pill">Round 4/5</span>
+            <span class="pill">Meme Dialogue 🗣️ (${idx + 1}/4)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="emoji-stage">${item.scene}</div>
+          <h3>"${escapeHTML(item.prompt)}"</h3>
+          <div class="options-grid" id="r4-options"></div>
+        </div>
+      </div>
+    `;
+
+    const grid = document.getElementById("r4-options");
+    shuffledOptions.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-option";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        const isCorrect = opt === item.correct;
+        if (isCorrect) {
+          score++;
+          btn.classList.add("btn-correct");
+          AudioEngine.playHappySFX();
+        } else {
+          btn.classList.add("btn-wrong");
+          AudioEngine.playSadSFX();
+          Array.from(grid.children).forEach((b) => {
+            if (b.textContent === item.correct) b.classList.add("btn-correct");
+          });
+        }
+        Array.from(grid.children).forEach((b) => (b.disabled = true));
+
+        showMemePopup(isCorrect, () => {
+          idx++;
+          if (idx < 4) {
+            renderDialogue();
+          } else {
+            renderRoundResult({
+              roundNum: 4,
+              passed: score >= 3,
+              scoreText: `${score}/4`,
+              targetText: "3/4"
+            });
+          }
+        });
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  renderDialogue();
+}
+
+/* -------------------------
+   ROUND 5: CATCH THE SANTA GIFTS
+   ------------------------- */
+function runRound5() {
+  app.innerHTML = `
+    <div class="container">
+      <div class="round-header">
+        <div class="round-top-row">
+          <span class="pill">Round 5/5</span>
+          <span class="pill">Santa Catch 🎅</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="r5-progress" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="arcade-hud">
+        <span id="r5-score">Score: 0/1000</span>
+        <span id="r5-timer">⏱️ 40s</span>
+      </div>
+
+      <canvas id="game-canvas" width="360" height="460"></canvas>
+      <p style="font-size: 0.85rem; opacity: 0.9;">
+        Drag Santa! 🎁 +50 | ⭐ +100 | 🪨 -100
+      </p>
+    </div>
+  `;
+
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("r5-score");
+  const timerEl = document.getElementById("r5-timer");
+  const progEl = document.getElementById("r5-progress");
+
+  const W = 360;
+  const H = 460;
+  const GOAL = 1000;
+
+  function syncCanvasDPR() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  syncCanvasDPR();
+  window.addEventListener("resize", syncCanvasDPR);
+
+  let score = 0;
+  let timeLeft = 40;
+  let gameOver = false;
+  let rafId = null;
+  let spawnAcc = 0;
+  let lastTime = performance.now();
+
+  const santa = {
+    x: W / 2,
+    y: H - 46,
+    radius: 30,
+    speed: 320
+  };
+
+  const keys = { left: false, right: false };
+  const items = [];
+  const floatTexts = [];
+  const stars = Array.from({ length: 26 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * (H - 80),
+    r: Math.random() * 1.8 + 0.8
+  }));
+
+  function spawnItem() {
+    const roll = Math.random();
+    let type = "gift";
+    if (roll > 0.78) type = "coal";
+    else if (roll > 0.56) type = "star";
+
+    const elapsed = 40 - timeLeft;
+    const baseSpeed = 145 + elapsed * 4.5;
+
+    items.push({
+      x: 28 + Math.random() * (W - 56),
+      y: -24,
+      type,
+      emoji: type === "gift" ? "🎁" : type === "star" ? "⭐" : "🪨",
+      points: type === "gift" ? 50 : type === "star" ? 100 : -100,
+      vy: baseSpeed + Math.random() * 55
+    });
+  }
+
+  function addFloatText(x, y, text, color) {
+    floatTexts.push({ x, y, text, color, life: 0.75 });
+  }
+
+  function finishGame(passed) {
+    if (gameOver) return;
+    gameOver = true;
+    cleanupRound5();
+    renderRoundResult({
+      roundNum: 5,
+      passed,
+      scoreText: `${score}/1000`,
+      targetText: "1000"
+    });
+  }
+
+  function onKeyDown(e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  }
+  function onKeyUp(e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  }
+
+  function setSantaFromClientX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const x = (clientX - rect.left) * scaleX;
+    santa.x = Math.max(28, Math.min(W - 28, x));
+  }
+
+  function onTouchMove(e) {
+    e.preventDefault();
+    if (e.touches && e.touches.length > 0) {
+      setSantaFromClientX(e.touches[0].clientX);
+    }
+  }
+  function onTouchStart(e) {
+    e.preventDefault();
+    if (e.touches && e.touches.length > 0) {
+      setSantaFromClientX(e.touches[0].clientX);
+    }
+  }
+  function onMouseMove(e) {
+    setSantaFromClientX(e.clientX);
+  }
+
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  canvas.addEventListener("touchstart", onTouchStart, { passive: false });
+  canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+  canvas.addEventListener("mousemove", onMouseMove);
+
+  const countdownInterval = setInterval(() => {
+    if (gameOver) return;
+    timeLeft--;
+    timerEl.textContent = `⏱️ ${Math.max(0, timeLeft)}s`;
+    if (timeLeft <= 0) {
+      finishGame(score >= GOAL);
+    }
+  }, 1000);
+
+  function cleanupRound5() {
+    window.removeEventListener("resize", syncCanvasDPR);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    canvas.removeEventListener("touchstart", onTouchStart);
+    canvas.removeEventListener("touchmove", onTouchMove);
+    canvas.removeEventListener("mousemove", onMouseMove);
+    clearInterval(countdownInterval);
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+
+  setCleanup(cleanupRound5);
+
+  function update(dt) {
+    if (keys.left) santa.x -= santa.speed * dt;
+    if (keys.right) santa.x += santa.speed * dt;
+    santa.x = Math.max(28, Math.min(W - 28, santa.x));
+
+    const elapsed = 40 - timeLeft;
+    const spawnInterval = Math.max(0.32, 0.72 - elapsed * 0.009);
+    spawnAcc += dt;
+    if (spawnAcc >= spawnInterval) {
+      spawnAcc = 0;
+      spawnItem();
+    }
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.vy * dt;
+
+      const dx = it.x - santa.x;
+      const dy = it.y - santa.y;
+      if (Math.hypot(dx, dy) < santa.radius + 18) {
+        score = Math.max(0, score + it.points);
+        scoreEl.textContent = `Score: ${score}/${GOAL}`;
+        progEl.style.width = `${Math.min(100, (score / GOAL) * 100)}%`;
+
+        if (it.points > 0) {
+          AudioEngine.playHappySFX();
+          addFloatText(it.x, it.y - 10, `+${it.points}`, "#2ecc71");
+        } else {
+          AudioEngine.playSadSFX();
+          addFloatText(it.x, it.y - 10, `${it.points}`, "#ff6b6b");
+        }
+
+        items.splice(i, 1);
+
+        if (score >= GOAL) {
+          finishGame(true);
+          return;
+        }
+        continue;
+      }
+
+      if (it.y > H + 30) {
+        items.splice(i, 1);
+      }
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      floatTexts[i].y -= 38 * dt;
+      floatTexts[i].life -= dt;
+      if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Moonlit stars inside arcade stage
+    ctx.fillStyle = "rgba(255, 245, 190, 0.8)";
+    for (const s of stars) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+    ctx.fillRect(0, H - 18, W, 18);
+
+    ctx.font = '32px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const it of items) {
+      ctx.fillText(it.emoji, it.x, it.y);
+    }
+
+    ctx.font = '46px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText("🎅", santa.x, santa.y);
+
+    ctx.font = "bold 20px system-ui, sans-serif";
+    for (const ft of floatTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    if (gameOver) return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    if (!gameOver) {
+      draw();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  spawnItem();
+  rafId = requestAnimationFrame(frame);
+}
+
+/* -------------------------
+   FINAL REVEAL SCREEN
+   ------------------------- */
+function renderFinalScreen() {
+  setCleanup(null);
+  AudioEngine.playHappySFX();
+  SnowSystem.setConfetti(true);
+
+  const lettersHTML = SANTA_HINT_LETTERS.map(
+    (ltr) => `<div class="letter-pill">${escapeHTML(ltr)}</div>`
+  ).join("");
+
+  const joinWord = SANTA_HINT_LETTERS.length > 1 ? "letters" : "letter";
+
+  app.innerHTML = `
+    <div class="container">
+      <div class="welcome-hero">🎁✨</div>
+      <h1>You Did It! Santa Approves</h1>
+      <p style="font-size: 1.05rem; font-weight: 700; color: #fff8dc;">
+        Merry Christmas &amp; Happy New Year! 🎄🥂
+      </p>
+
+      <div class="card">
+        <p style="font-size: 1rem; font-weight: 700;">
+          Your Secret Santa's name has the ${joinWord}:
+        </p>
+        <div class="letters-row">
+          ${lettersHTML}
+        </div>
+
+        <div class="clue-box">
+          <span class="clue-badge">Hint #2</span>
+          <span class="clue-value">${escapeHTML(SANTA_SECOND_HINT)}</span>
+        </div>
+
+        <div class="clue-box">
+          <span class="clue-badge">Hint #3</span>
+          <span class="clue-value">"${escapeHTML(SANTA_THIRD_HINT)}"</span>
+        </div>
+
+        <p style="font-size: 0.96rem; color: #ffd95a; font-weight: 700;">
+          Now go and guess who it is! 🕵️‍♂️🎅
+        </p>
+      </div>
+
+      <button class="btn" id="play-again-btn">Play Again 🔄</button>
+    </div>
+  `;
+
+  document.getElementById("play-again-btn").addEventListener("click", () => {
+    renderWelcome();
+  });
+}
+
+// Start on Welcome screen
+renderWelcome();
+</script>
+</body>
+</html>
